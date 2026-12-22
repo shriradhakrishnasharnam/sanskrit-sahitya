@@ -12,14 +12,14 @@ from bs4 import BeautifulSoup
 SOURCES_FILE = Path("sources.txt")
 OUT_FILE = Path("dist/shri_radha_krishna_stotra_sangrah.json")
 
-REQUEST_DELAY_SEC = 0.25
+REQUEST_DELAY_SEC = 0.20
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9,hi;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9,sa;q=0.8,hi;q=0.8",
 }
 
 NOISE_TAGS = [
@@ -31,15 +31,14 @@ NOISE_ID_CLASS_RE = re.compile(
     re.I,
 )
 
-# Skip non-Devanagari, meaning, audio, PDF, ITX, or site utility links
 SKIP_URL_PATTERNS = re.compile(
     r"(mean|meaning|eng|english|iast|_ia\.|_ta\.|_te\.|_kn\.|_ml\.|_gu\.|_bn\.|_or\.|_pa\.|"
-    r"translit|audio|video|mp3|pdf|itx|index\.html?$|search|sitemap|contact|about|help|faq|donate|feedback|blog|home)",
+    r"translit|audio|video|mp3|\.pdf$|\.itx$|/index\.html?$|/search|/sitemap|/contact|/about|/help|/faq|/donate|/feedback|/blog|/home)",
     re.I,
 )
 SKIP_LINK_TEXT = re.compile(
     r"^(pdf|itx|iast|iso|meaning|english|hindi|audio|mp3|video|tamil|telugu|kannada|"
-    r"malayalam|gujarati|bengali|oriya|gurmukhi|transliteration|baraha|itrans|roman|comments?)$",
+    r"malayalam|gujarati|bengali|oriya|gurmukhi|transliteration|baraha|itrans|roman|comments?|home|sitemap|search)$",
     re.I,
 )
 
@@ -48,7 +47,9 @@ HINDI_COMMENTARY_RE = re.compile(r"^(अर्थ|भावार्थ|अन�
 GENERIC_INVOCATION_RE = re.compile(
     r"^(?:ॐ\s*)?(?:श्रीगणेशाय|श्रीपरमात्मने|श्रीहरये|श्रीकृष्णाय|श्रीराधिकायै|श्रीराधाकृष्णाय|श्रीगुरुभ्यो)\s+नमः$|^श्रीहरिः$|^अथ$"
 )
-UI_NAV_DEV_RE = re.compile(r"^(?:मुख्यपृष्ठम्?|अन्वेषणम्?|देवनागरी|संस्कृतम्|सूची|अग्रिमम्|पूर्वम्)$")
+UI_NAV_DEV_RE = re.compile(
+    r"^(?:मुख्यपृष्ठम्?|अन्वेषणम्?|देवनागरी|संस्कृतम्|सूची|अग्रिमम्|पूर्वम्|वर्ग|लेखक|देव|देवी|अवतार)$"
+)
 
 
 def devanagari_ratio(text: str) -> float:
@@ -67,12 +68,31 @@ def make_fingerprint(text: str) -> str:
     return dev_only[:48]
 
 
-def fetch_html(session: requests.Session, url: str) -> str:
-    resp = session.get(url, headers=HEADERS, timeout=30)
-    resp.raise_for_status()
-    if not resp.encoding or resp.encoding.lower() in ("iso-8859-1", "ascii"):
-        resp.encoding = resp.apparent_encoding or "utf-8"
-    return resp.text
+def fetch_html_with_fallback(session: requests.Session, url: str) -> tuple[str, str]:
+    candidates = [url]
+    parsed = urlparse(url)
+    if "sanskritdocuments.org" in parsed.netloc.lower():
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) == 1 and parts[0].lower() != "sanskrit":
+            candidates.append(f"{parsed.scheme}://{parsed.netloc}/sanskrit/{parts[0]}/")
+
+    last_err = None
+    for cand in candidates:
+        try:
+            resp = session.get(cand, headers=HEADERS, timeout=30, allow_redirects=True)
+            print(f"[HTTP]  {resp.status_code} {cand} (final: {resp.url}, {len(resp.content)} bytes)")
+            if resp.status_code == 404:
+                last_err = f"404 Not Found: {cand}"
+                continue
+            resp.raise_for_status()
+            if not resp.encoding or resp.encoding.lower() in ("iso-8859-1", "ascii"):
+                resp.encoding = resp.apparent_encoding or "utf-8"
+            return resp.url, resp.text
+        except Exception as exc:
+            last_err = str(exc)
+            print(f"[WARN]  Fetch failed for {cand}: {exc}")
+
+    raise RuntimeError(last_err or f"Failed to fetch {url}")
 
 
 def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
@@ -83,9 +103,12 @@ def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
     fallback_links = []
     seen_doc = set()
     seen_fb = set()
+    sample_hrefs = []
 
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
+        if len(sample_hrefs) < 12:
+            sample_hrefs.append(href)
         if not href or href.startswith(("#", "mailto:", "javascript:")):
             continue
 
@@ -98,7 +121,7 @@ def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
         if parsed.netloc.lower() != base_host:
             continue
 
-        # Ignore alternate-script query links (?lang=ia, ?lang=ta, etc.)
+        # Ignore alternate-script query links (?lang=ia, ?lang=ta, etc.), keep default or ?lang=sa
         if parsed.query and not re.search(r"lang=(sa|dev|dv)\b", parsed.query, re.I):
             continue
 
@@ -107,12 +130,18 @@ def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
             continue
 
         path_lower = parsed.path.lower()
-        if not (path_lower.endswith(".html") or path_lower.endswith(".htm")):
-            continue
         if SKIP_URL_PATTERNS.search(path_lower):
             continue
 
-        if "/doc_" in path_lower:
+        is_html_like = (
+            path_lower.endswith(".html")
+            or path_lower.endswith(".htm")
+            or ("/doc_" in path_lower and not re.search(r"\.[a-z0-9]{2,5}$", path_lower))
+        )
+        if not is_html_like:
+            continue
+
+        if "/doc_" in path_lower or "/all_sa/" in path_lower:
             if clean_url not in seen_doc:
                 seen_doc.add(clean_url)
                 doc_links.append(clean_url)
@@ -121,14 +150,18 @@ def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
                 seen_fb.add(clean_url)
                 fallback_links.append(clean_url)
 
-    return doc_links if doc_links else fallback_links
+    chosen = doc_links if doc_links else fallback_links
+    if not chosen:
+        title_txt = clean_line(soup.title.get_text()) if soup.title else "(no title)"
+        print(f"[DEBUG] 0 links discovered on {index_url} | title={title_txt!r} | sample_hrefs={sample_hrefs}")
+    return chosen
 
 
 def is_category_index_url(url: str, discovered_links: list[str]) -> bool:
     path = urlparse(url).path.lower()
-    if path.endswith("/") and len(discovered_links) >= 1:
+    if "/doc_" not in path and "/all_sa/" not in path and len(discovered_links) >= 1:
         return True
-    if "/doc_" not in path and len(discovered_links) >= 3:
+    if path.endswith("/") and len(discovered_links) >= 2:
         return True
     return False
 
@@ -146,14 +179,13 @@ def extract_stotra_from_html(url: str, html_text: str) -> dict | None:
             el.decompose()
 
     container = (
-        soup.find(id=re.compile(r"^(content|stotra|text|main|sanskrit)$", re.I))
+        soup.find(id=re.compile(r"^(content|stotra|text|main|sanskrit|document)$", re.I))
         or soup.find("article")
         or soup.find("main")
         or soup.body
         or soup
     )
 
-    # 1. Prefer Devanagari title from explicit heading tags
     title = ""
     for htag in container.find_all(["h1", "h2", "h3"]):
         t = clean_line(htag.get_text(" ", strip=True))
@@ -167,7 +199,6 @@ def extract_stotra_from_html(url: str, html_text: str) -> dict | None:
             title = t
             break
 
-    # 2. Preserve stanza/line breaks cleanly across <pre>, <p>, <div>, and <br>
     for br in container.find_all("br"):
         br.replace_with("\n")
     for blk_tag in container.find_all(
@@ -197,7 +228,6 @@ def extract_stotra_from_html(url: str, html_text: str) -> dict | None:
             if not stanzas or stanzas[-1] != stanza:
                 stanzas.append(stanza)
 
-    # 3. Fallback title from opening ॥ ... ॥ Devanagari heading in the stotra body
     if not title and stanzas:
         for st in stanzas[:3]:
             for ln in st.splitlines()[:2]:
@@ -212,7 +242,6 @@ def extract_stotra_from_html(url: str, html_text: str) -> dict | None:
             if title:
                 break
 
-    # Strip leading redundant title-only stanza if identical to extracted title
     if stanzas and title and stanzas[0].strip(" ॥।") == title.strip(" ॥।"):
         stanzas = stanzas[1:]
 
@@ -250,36 +279,34 @@ def main():
     target_urls = []
     seen_urls = set()
 
-    # Step 1: Expand category index pages (/krishna/, /radha/) into individual stotra URLs
     for seed in seed_urls:
         try:
-            html_text = fetch_html(session, seed)
-            discovered = discover_stotra_links(seed, html_text)
-            if is_category_index_url(seed, discovered):
-                print(f"[INDEX] {seed} -> found {len(discovered)} stotra link(s)")
+            final_url, html_text = fetch_html_with_fallback(session, seed)
+            discovered = discover_stotra_links(final_url, html_text)
+            if is_category_index_url(final_url, discovered):
+                print(f"[INDEX] {final_url} -> found {len(discovered)} stotra link(s)")
                 for link in discovered:
                     if link not in seen_urls:
                         seen_urls.add(link)
                         target_urls.append(link)
             else:
-                if seed not in seen_urls:
-                    seen_urls.add(seed)
-                    target_urls.append(seed)
+                if final_url not in seen_urls:
+                    seen_urls.add(final_url)
+                    target_urls.append(final_url)
         except Exception as exc:
             print(f"[ERR]   Seed fetch failed: {seed} -> {exc}")
 
     print(f"\nTotal stotra URLs queued: {len(target_urls)}\n")
 
-    # Step 2: Fetch and extract clean Devanagari stotras
     seen_fp = set()
     stotras = []
 
     for i, url in enumerate(target_urls, 1):
         try:
-            html_text = fetch_html(session, url)
-            item = extract_stotra_from_html(url, html_text)
+            final_url, html_text = fetch_html_with_fallback(session, url)
+            item = extract_stotra_from_html(final_url, html_text)
             if not item:
-                print(f"[SKIP] ({i}/{len(target_urls)}) No clean Devanagari stotra: {url}")
+                print(f"[SKIP] ({i}/{len(target_urls)}) No clean Devanagari stotra: {final_url}")
             else:
                 fp = make_fingerprint(item["text"])
                 if fp and fp in seen_fp:
