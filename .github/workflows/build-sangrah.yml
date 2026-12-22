@@ -1,1 +1,45 @@
 
+name: Build Shri Radha Krishna Stotra Sangrah JSON
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sources.txt"
+      - "scripts/build_sangrah.py"
+
+permissions:
+  contents: write
+
+jobs:
+  build-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Private Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build Clean Devanagari Stotra JSON
+        run: python scripts/build_sangrah.py
+
+      - name: Upload JSON Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shri-radha-krishna-stotra-sangrah
+          path: dist/shri_radha_krishna_stotra_sangrah.json
+          retention-days: 90
+
+      - name: Commit Updated JSON to Private Repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dist/shri_radha_krishna_stotra_sangrah.json
+          git diff --staged --quiet || git commit -m "chore: update Shri Radha Krishna Stotra Sangrah JSON"
+          git push
