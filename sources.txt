@@ -1,3 +1,2 @@
-# Add one Devanagari stotra URL per line
-https://sanskritdocuments.org/radha/
-https://sanskritdocuments.org/krishna/
+https://sanskritdocuments.org/sanskrit/krishna/
+https://sanskritdocuments.org/sanskrit/radha/
