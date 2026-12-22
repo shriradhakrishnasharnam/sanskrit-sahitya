@@ -45,13 +45,11 @@ SKIP_LINK_TEXT = re.compile(
 
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
-# Cut everything UP TO AND INCLUDING top UI toolbars (Select script, Aksharamukha, PDF/PRINT bar)
 TOP_CUT_RE = re.compile(
     r"(?:Devanagari\s*PDF.*PRINT|\bPRINT\s*$|^Home.*ITX.*PDF|^Select script\b|^Aksharamukha\b)",
     re.I,
 )
 
-# Cut everything FROM the first credit/metadata/footer marker onward
 STOP_LINE_RE = re.compile(
     r"^(?:"
     r"Encoded\b|Proofread\b|Transliterated\b|Converted\b|Composed\b|Prepared\b|"
@@ -111,7 +109,7 @@ def html_to_structured_text(html_text: str) -> str:
 def parse_clean_stotra_text(raw_text: str, source: str = "") -> dict | None:
     lines = [ln.rstrip() for ln in raw_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
 
-    # 1. Strip everything before and including top script/PDF/PRINT toolbar
+    # 1. Strip everything up to and including top script/PDF/PRINT toolbar
     start_idx = 0
     for i, ln in enumerate(lines):
         if TOP_CUT_RE.search(ln.strip()):
@@ -162,7 +160,6 @@ def parse_clean_stotra_text(raw_text: str, source: str = "") -> dict | None:
         title = first_lines[0].strip(" ॥।")[:90]
         verses = blocks
 
-    # Remove duplicate leading title block if repeated
     while verses and verses[0].strip(" ॥।") == title:
         verses = verses[1:]
 
@@ -268,11 +265,9 @@ def discover_stotra_links(index_url: str, html_text: str) -> list[str]:
 
 def is_category_index_url(url: str, discovered_links: list[str]) -> bool:
     path = urlparse(url).path.lower()
-    if "/doc_" not in path and "/all_sa/" not in path and len(discovered_links) >= 1:
-        return True
-    if path.endswith("/") and len(discovered_links) >= 2:
-        return True
-    return False
+    if "/doc_" in path or "/all_sa/" in path:
+        return False
+    return len(discovered_links) >= 2
 
 
 def main():
@@ -291,7 +286,7 @@ def main():
         stotras.append(item)
         print(f"[OK]   {item['title']} ({len(item['verses'])} stanzas)")
 
-    # 1. Parse any locally saved .txt / .html / .htm files in raw_stotras/
+    # 1. Parse locally saved files in raw_stotras/ (supports multiple stotras in one .txt separated by ===)
     if RAW_DIR.exists():
         local_files = sorted(
             p for p in RAW_DIR.rglob("*")
@@ -299,10 +294,15 @@ def main():
         )
         for p in local_files:
             raw = p.read_text(encoding="utf-8", errors="ignore")
-            txt = html_to_structured_text(raw) if p.suffix.lower() in (".html", ".htm") else raw
-            add_item(parse_clean_stotra_text(txt, source=str(p)), str(p))
+            if p.suffix.lower() in (".html", ".htm"):
+                add_item(parse_clean_stotra_text(html_to_structured_text(raw), source=str(p)), str(p))
+            else:
+                chunks = [c.strip() for c in re.split(r"(?m)^\s*===\s*$", raw) if c.strip()]
+                for idx, chunk in enumerate(chunks, 1):
+                    lbl = f"{p}#{idx}" if len(chunks) > 1 else str(p)
+                    add_item(parse_clean_stotra_text(chunk, source=lbl), lbl)
 
-    # 2. Fetch permitted URLs listed in sources.txt
+    # 2. Fetch direct stotra URLs (or index pages) listed in sources.txt
     if SOURCES_FILE.exists():
         seed_urls = [
             ln.strip()
@@ -325,7 +325,7 @@ def main():
                             target_urls.append(link)
                 elif final_url not in seen_urls:
                     seen_urls.add(final_url)
-                    target_urls.append(final_url)
+                    add_item(parse_clean_stotra_text(html_to_structured_text(html_text), source=final_url), final_url)
             except Exception as exc:
                 print(f"[ERR]   Seed fetch failed: {seed} -> {exc}")
 
