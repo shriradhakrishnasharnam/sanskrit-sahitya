@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "sources.txt"
+      - "raw_stotras/**"
       - "scripts/build_sangrah.py"
       - ".github/workflows/build-sangrah.yml"
 
