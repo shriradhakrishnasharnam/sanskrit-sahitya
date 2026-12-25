@@ -1,0 +1,91 @@
+name: Combine Books JSON
+
+on:
+  workflow_dispatch:
+    inputs:
+      layout:
+        description: "Bundle layout (flat or nested)"
+        required: false
+        default: "flat"
+        type: choice
+        options:
+          - flat
+          - nested
+
+permissions:
+  contents: write
+
+jobs:
+  combine:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Combine all book JSON files
+        run: |
+          rm -rf /tmp/combined_stage
+          python scripts/combine_books.py \
+            --books-dir books \
+            --out-dir /tmp/combined_stage \
+            --layout "${{ inputs.layout || 'flat' }}" \
+            --compact \
+            --by-section \
+            --gzip
+
+      - name: Upload full bundle as downloadable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-books-json
+          path: /tmp/combined_stage/
+          retention-days: 30
+
+      - name: Copy files under 90 MB into combined/ folder
+        run: |
+          MAX_BYTES=$((90 * 1024 * 1024))
+          rm -rf combined
+          mkdir -p combined
+
+          cp /tmp/combined_stage/catalog_index.json combined/
+
+          for f in /tmp/combined_stage/all_books_bundle.json /tmp/combined_stage/all_books_bundle.json.gz; do
+            if [ -f "$f" ]; then
+              SIZE=$(stat -c%s "$f")
+              if [ "$SIZE" -lt "$MAX_BYTES" ]; then
+                cp "$f" combined/
+              else
+                echo "Skipping git commit for $(basename "$f") ($SIZE bytes >= 90 MB). Download it from Actions Artifacts instead."
+              fi
+            fi
+          done
+
+          if [ -d /tmp/combined_stage/by_section ]; then
+            mkdir -p combined/by_section
+            for f in /tmp/combined_stage/by_section/*.json; do
+              [ -f "$f" ] || continue
+              SIZE=$(stat -c%s "$f")
+              if [ "$SIZE" -lt "$MAX_BYTES" ]; then
+                cp "$f" combined/by_section/
+              else
+                echo "Skipping git commit for by_section/$(basename "$f") ($SIZE bytes >= 90 MB)."
+              fi
+            done
+          fi
+
+      - name: Commit combined outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add combined/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Build combined books JSON bundle"
+            git push
+          fi
