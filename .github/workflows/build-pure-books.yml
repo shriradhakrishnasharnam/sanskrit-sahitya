@@ -19,36 +19,58 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fetch book JSON data to temporary runner storage
+      - name: Fetch upstream data to temporary runner storage
         run: |
-          rm -rf /tmp/upstream_data /tmp/pure_books_stage
+          rm -rf /tmp/upstream_data /tmp/pure_books_stage /tmp/reference_stage
           git clone --depth 1 https://github.com/sanskritsahitya-com/data.git /tmp/upstream_data
 
-      - name: Extract pure books only
+      - name: Extract pure books and reference datasets
         run: |
           python scripts/extract_pure_books.py \
             --repo /tmp/upstream_data \
             --out /tmp/pure_books_stage \
+            --ref-out /tmp/reference_stage \
             --max-mb 45
 
-      - name: Update books folder safely
+      - name: Update books and reference folders safely
         run: |
           if [ -z "$(find /tmp/pure_books_stage -name '*.json' -print -quit)" ]; then
-            echo "No JSON books produced. Leaving books/ unchanged."
+            echo "No literary book JSONs produced. Leaving folders unchanged."
             exit 1
           fi
           rm -rf books
           mkdir -p books
           cp -r /tmp/pure_books_stage/. books/
 
-      - name: Commit and push pure JSON books
+          if [ -n "$(find /tmp/reference_stage -name '*.json' -print -quit)" ]; then
+            rm -rf reference
+            mkdir -p reference
+            MAX_BYTES=$((90 * 1024 * 1024))
+            (
+              cd /tmp/reference_stage
+              find . -type f -name '*.json' | while read -r rel; do
+                SIZE=$(stat -c%s "$rel")
+                if [ "$SIZE" -lt "$MAX_BYTES" ]; then
+                  mkdir -p "$GITHUB_WORKSPACE/reference/$(dirname "$rel")"
+                  cp "$rel" "$GITHUB_WORKSPACE/reference/$rel"
+                else
+                  echo "Skipping oversized reference file ($SIZE bytes): $rel"
+                fi
+              done
+            )
+          fi
+
+      - name: Commit and push pure JSON books and reference datasets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add books/
+          if [ -d reference ]; then
+            git add reference/
+          fi
           if git diff --cached --quiet; then
-            echo "No book updates found."
+            echo "No updates found."
           else
-            git commit -m "Update pure books JSON"
+            git commit -m "Update pure books and reference JSON"
             git push
           fi
