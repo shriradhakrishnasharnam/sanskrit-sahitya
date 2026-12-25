@@ -47,8 +47,9 @@ ALLOWED_LABEL_KEYS = {
 }
 
 
-def natural_key(path_obj):
-    parts = re.split(r"(\d+)", path_obj.stem.lower())
+def natural_key(value):
+    text = value.stem.lower() if isinstance(value, Path) else str(value).lower()
+    parts = re.split(r"(\d+)", text)
     return [int(p) if p.isdigit() else p for p in parts]
 
 
@@ -102,17 +103,24 @@ def clean_label_structure(obj):
     return None
 
 
-def is_book_payload(raw):
+def inspect_book_payload(raw):
+    """Return (is_valid, reason_if_invalid)."""
     if not isinstance(raw, dict):
-        return False
+        return False, f"root_type={type(raw).__name__}"
     data = raw.get("data")
     if not isinstance(data, list) or not data:
-        return False
-    return any(
-        isinstance(entry, dict)
-        and any(isinstance(entry.get(k), str) and entry.get(k).strip() for k in ("v", "t", "og"))
-        for entry in data[:25]
-    )
+        return False, f"missing_or_empty_data (top_keys={list(raw.keys())[:8]})"
+    for entry in data:
+        if isinstance(entry, dict) and any(
+            isinstance(entry.get(k), str) and entry.get(k).strip() for k in ("v", "t", "og")
+        ):
+            return True, ""
+    sample_keys = []
+    for entry in data[:5]:
+        if isinstance(entry, dict):
+            sample_keys = list(entry.keys())[:10]
+            break
+    return False, f"no_v_t_og_text (entry_keys={sample_keys})"
 
 
 def clean_entries(raw_entries):
@@ -183,7 +191,6 @@ def write_doc_safely(out_path, doc, max_bytes, compact=False):
         out_path.write_bytes(payload)
         return 1
 
-    # Auto-split if a single file would approach GitHub's file size limits
     base_doc = {k: v for k, v in doc.items() if k != "data"}
     base_bytes = len(dump_json_bytes(dict(base_doc, data=[]), compact=compact))
     chunks = split_by_byte_budget(doc["data"], base_bytes, max_bytes, compact=compact)
@@ -195,15 +202,21 @@ def write_doc_safely(out_path, doc, max_bytes, compact=False):
     return len(chunks)
 
 
-def find_book_files(folder):
-    return sorted(
-        (p for p in folder.glob("*.json") if p.is_file() and not SKIP_FILE_RE.search(p.stem)),
-        key=natural_key,
-    )
+def inspect_folder_files(folder):
+    all_top_json = sorted((p for p in folder.glob("*.json") if p.is_file()), key=natural_key)
+    matched = [p for p in all_top_json if not SKIP_FILE_RE.search(p.stem)]
+    filtered = [p for p in all_top_json if SKIP_FILE_RE.search(p.stem)]
+    nested = []
+    if not matched:
+        nested = sorted(
+            (p for p in folder.rglob("*.json") if p.is_file() and p.parent != folder),
+            key=lambda p: natural_key(str(p.relative_to(folder))),
+        )
+    return matched, filtered, nested
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Extract pure book JSON files only.")
+    parser = argparse.ArgumentParser(description="Extract pure book JSON files with skip diagnostics.")
     parser.add_argument("--repo", required=True, help="Path to cloned upstream data repo.")
     parser.add_argument("--out", required=True, help="Output folder for pure book JSONs.")
     parser.add_argument("--keep-shards", action="store_true", help="Keep original shard files.")
@@ -221,29 +234,66 @@ def main():
     total_files = 0
     total_entries = 0
     skipped_folders = []
+    skipped_details = []
+    filtered_sidecars = []
+
+    root_jsons = sorted((p.name for p in repo_dir.glob("*.json") if p.is_file()), key=natural_key)
 
     for folder in sorted(repo_dir.iterdir(), key=lambda p: p.name.lower()):
         if not folder.is_dir():
             continue
-        if folder.name.startswith((".", "_")) or folder.name.lower() in SKIP_DIRS:
+        if folder.name.startswith((".", "_")):
+            if folder.name not in {".git", ".github"}:
+                skipped_folders.append(folder.name)
+                skipped_details.append((folder.name, "hidden_or_underscore_dir"))
+            continue
+        if folder.name.lower() in SKIP_DIRS:
             skipped_folders.append(folder.name)
+            skipped_details.append((folder.name, "in_SKIP_DIRS"))
+            continue
+
+        matched_files, filtered_files, nested_files = inspect_folder_files(folder)
+        if filtered_files:
+            filtered_sidecars.append((folder.name, [p.name for p in filtered_files]))
+
+        if not matched_files:
+            skipped_folders.append(folder.name)
+            if filtered_files:
+                names = ", ".join(p.name for p in filtered_files[:5])
+                skipped_details.append((folder.name, f"all_top_json_filtered_by_SKIP_FILE_RE ({names})"))
+            elif nested_files:
+                sample = ", ".join(str(p.relative_to(folder)) for p in nested_files[:3])
+                skipped_details.append((folder.name, f"nested_json_only (count={len(nested_files)}, sample={sample})"))
+            else:
+                skipped_details.append((folder.name, "no_json_files_found"))
             continue
 
         valid_parts = []
-        for jf in find_book_files(folder):
+        file_reject_reasons = []
+        for jf in matched_files:
             try:
                 raw = json.loads(jf.read_text(encoding="utf-8-sig"))
             except Exception as exc:
+                msg = f"json_error={exc}"
                 print(f"[WARN] Skipping {jf.relative_to(repo_dir)}: {exc}")
+                file_reject_reasons.append(f"{jf.name}: {msg}")
                 continue
-            if not is_book_payload(raw):
+
+            is_valid, reason = inspect_book_payload(raw)
+            if not is_valid:
+                file_reject_reasons.append(f"{jf.name}: {reason}")
                 continue
+
             entries = clean_entries(raw["data"])
             if entries:
                 valid_parts.append((jf, raw, entries))
+            else:
+                file_reject_reasons.append(f"{jf.name}: empty_after_cleaning")
 
         if not valid_parts:
             skipped_folders.append(folder.name)
+            detail = "; ".join(file_reject_reasons[:3]) or "no_valid_parts"
+            skipped_details.append((folder.name, detail))
             continue
 
         total_books += 1
@@ -299,6 +349,19 @@ def main():
     print(f"JSON files written   : {total_files}")
     print(f"Total entries        : {total_entries}")
     print(f"Skipped non-books    : {', '.join(skipped_folders) if skipped_folders else 'none'}")
+
+    if root_jsons:
+        print(f"Root JSONs ignored   : {', '.join(root_jsons)}")
+
+    if filtered_sidecars:
+        print("\n--- Filtered Filenames Inside Book Folders ---")
+        for fname, items in filtered_sidecars:
+            print(f"  {fname}: {', '.join(items[:8])}")
+
+    if skipped_details:
+        print("\n--- Skipped Details ---")
+        for fname, reason in skipped_details:
+            print(f"  {fname}: {reason}")
 
 
 if __name__ == "__main__":
