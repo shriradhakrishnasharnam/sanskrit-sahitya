@@ -1,21 +1,54 @@
-name: Fetch Devanagari texts
+name: Build Pure Books JSON
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  fetch:
+  extract-books:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: python scripts/extract.py
-      - run: |
+          python-version: "3.11"
+
+      - name: Fetch book JSON data to temporary runner storage
+        run: |
+          rm -rf /tmp/upstream_data /tmp/pure_books_stage
+          git clone --depth 1 https://github.com/sanskritsahitya-com/data.git /tmp/upstream_data
+
+      - name: Extract pure books only
+        run: |
+          python scripts/extract_pure_books.py \
+            --repo /tmp/upstream_data \
+            --out /tmp/pure_books_stage \
+            --max-mb 45
+
+      - name: Update books folder safely
+        run: |
+          if [ -z "$(find /tmp/pure_books_stage -name '*.json' -print -quit)" ]; then
+            echo "No JSON books produced. Leaving books/ unchanged."
+            exit 1
+          fi
+          rm -rf books
+          mkdir -p books
+          cp -r /tmp/pure_books_stage/. books/
+
+      - name: Commit and push pure JSON books
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add json
-          git diff --cached --quiet || git commit -m "Update extracted JSON"
-          git push
+          git add books/
+          if git diff --cached --quiet; then
+            echo "No book updates found."
+          else
+            git commit -m "Update pure books JSON"
+            git push
+          fi
