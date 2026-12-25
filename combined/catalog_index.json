@@ -1,0 +1,891 @@
+{
+  "schema_version": 1,
+  "total_source_files_read": 97,
+  "total_books": 97,
+  "total_entries": 363417,
+  "sections": {
+    "drama": 13,
+    "epics": 3,
+    "general": 47,
+    "kavya_devotional": 6,
+    "philosophy": 7,
+    "poetics_shastra": 11,
+    "puranas": 8,
+    "stories": 2
+  },
+  "books": [
+    {
+      "id": "abhishekanatakam",
+      "title": "अभिषेकनाटकम्",
+      "section": "drama",
+      "entry_count": 662,
+      "source_files": [
+        "abhishekanatakam.json"
+      ]
+    },
+    {
+      "id": "agnipuranam",
+      "title": "अग्निपुराणम्",
+      "section": "puranas",
+      "entry_count": 12521,
+      "source_files": [
+        "agnipuranam.json"
+      ]
+    },
+    {
+      "id": "alankarasarvasvam",
+      "title": "अलङ्कारसर्वस्वम्",
+      "section": "poetics_shastra",
+      "entry_count": 861,
+      "source_files": [
+        "alankarasarvasvam.json"
+      ]
+    },
+    {
+      "id": "amarushatakam",
+      "title": "अमरुशतकम्",
+      "section": "kavya_devotional",
+      "entry_count": 106,
+      "source_files": [
+        "amarushatakam.json"
+      ]
+    },
+    {
+      "id": "anyapadeshashatakam",
+      "title": "अन्यापदेशशतकम्",
+      "section": "kavya_devotional",
+      "entry_count": 101,
+      "source_files": [
+        "anyapadeshashatakam.json"
+      ]
+    },
+    {
+      "id": "aryasaptashati",
+      "title": "आर्यासप्तशती",
+      "section": "general",
+      "entry_count": 733,
+      "source_files": [
+        "aryasaptashati.json"
+      ]
+    },
+    {
+      "id": "avimarakam",
+      "title": "अविमारकम्",
+      "section": "general",
+      "entry_count": 816,
+      "source_files": [
+        "avimarakam.json"
+      ]
+    },
+    {
+      "id": "balacaritam",
+      "title": "बालचरितम्",
+      "section": "drama",
+      "entry_count": 493,
+      "source_files": [
+        "balacaritam.json"
+      ]
+    },
+    {
+      "id": "bhallatashatakam",
+      "title": "भल्लटशतकम्",
+      "section": "kavya_devotional",
+      "entry_count": 103,
+      "source_files": [
+        "bhallatashatakam.json"
+      ]
+    },
+    {
+      "id": "bhattikavyam",
+      "title": "भट्टिकाव्यम् (रावणवधः)",
+      "section": "poetics_shastra",
+      "entry_count": 1722,
+      "source_files": [
+        "bhattikavyam.json"
+      ]
+    },
+    {
+      "id": "bhojaprabandha",
+      "title": "भोजप्रबन्धः",
+      "section": "general",
+      "entry_count": 750,
+      "source_files": [
+        "bhojaprabandha.json"
+      ]
+    },
+    {
+      "id": "brahmandapuranam",
+      "title": "ब्रह्माण्डपुराणम्",
+      "section": "puranas",
+      "entry_count": 14436,
+      "source_files": [
+        "brahmandapuranam.json"
+      ]
+    },
+    {
+      "id": "buddhacaritam",
+      "title": "बुद्धचरितम्",
+      "section": "drama",
+      "entry_count": 1020,
+      "source_files": [
+        "buddhacaritam.json"
+      ]
+    },
+    {
+      "id": "carudattam",
+      "title": "चारुदत्तम्",
+      "section": "general",
+      "entry_count": 608,
+      "source_files": [
+        "carudattam.json"
+      ]
+    },
+    {
+      "id": "caurapancasika",
+      "title": "चौरपञ्चाशिका",
+      "section": "general",
+      "entry_count": 50,
+      "source_files": [
+        "caurapancasika.json"
+      ]
+    },
+    {
+      "id": "champuramayanam",
+      "title": "चम्पूरामायणम्",
+      "section": "epics",
+      "entry_count": 522,
+      "source_files": [
+        "champuramayanam.json"
+      ]
+    },
+    {
+      "id": "chandraloka",
+      "title": "चन्द्रालोकः",
+      "section": "general",
+      "entry_count": 293,
+      "source_files": [
+        "chandraloka.json"
+      ]
+    },
+    {
+      "id": "darpadalanam",
+      "title": "दर्पदलनम्",
+      "section": "general",
+      "entry_count": 596,
+      "source_files": [
+        "darpadalanam.json"
+      ]
+    },
+    {
+      "id": "dashakumaracaritam",
+      "title": "दशकुमारचरितम्",
+      "section": "drama",
+      "entry_count": 196,
+      "source_files": [
+        "dashakumaracaritam.json"
+      ]
+    },
+    {
+      "id": "dasharupakam",
+      "title": "दशरूपकम्",
+      "section": "general",
+      "entry_count": 303,
+      "source_files": [
+        "dasharupakam.json"
+      ]
+    },
+    {
+      "id": "dhvanyaloka",
+      "title": "ध्वन्यालोकः",
+      "section": "poetics_shastra",
+      "entry_count": 807,
+      "source_files": [
+        "dhvanyaloka.json"
+      ]
+    },
+    {
+      "id": "dutaghatotkacam",
+      "title": "दूतघटोत्कचम्",
+      "section": "general",
+      "entry_count": 187,
+      "source_files": [
+        "dutaghatotkacam.json"
+      ]
+    },
+    {
+      "id": "dutavakyam",
+      "title": "दूतवाक्यम्",
+      "section": "general",
+      "entry_count": 184,
+      "source_files": [
+        "dutavakyam.json"
+      ]
+    },
+    {
+      "id": "garudapuranam",
+      "title": "गरुडपुराणम्",
+      "section": "puranas",
+      "entry_count": 13340,
+      "source_files": [
+        "garudapuranam.json"
+      ]
+    },
+    {
+      "id": "gitagovindam",
+      "title": "गीतगोविन्दम्",
+      "section": "philosophy",
+      "entry_count": 296,
+      "source_files": [
+        "gitagovindam.json"
+      ]
+    },
+    {
+      "id": "hamsadutam",
+      "title": "हंसदूतम्",
+      "section": "general",
+      "entry_count": 142,
+      "source_files": [
+        "hamsadutam.json"
+      ]
+    },
+    {
+      "id": "hitopadesham",
+      "title": "हितोपदेशः",
+      "section": "stories",
+      "entry_count": 1244,
+      "source_files": [
+        "hitopadesham.json"
+      ]
+    },
+    {
+      "id": "kadambarisangraha",
+      "title": "कादम्बरीसंग्रहः",
+      "section": "general",
+      "entry_count": 268,
+      "source_files": [
+        "kadambarisangraha.json"
+      ]
+    },
+    {
+      "id": "kalividambanam",
+      "title": "कलिविडम्बनम्",
+      "section": "general",
+      "entry_count": 102,
+      "source_files": [
+        "kalividambanam.json"
+      ]
+    },
+    {
+      "id": "karnabharam",
+      "title": "कर्णभारम्",
+      "section": "general",
+      "entry_count": 127,
+      "source_files": [
+        "karnabharam.json"
+      ]
+    },
+    {
+      "id": "kathasaritsagara",
+      "title": "कथासरित्सागरः",
+      "section": "stories",
+      "entry_count": 21743,
+      "source_files": [
+        "kathasaritsagara.json"
+      ]
+    },
+    {
+      "id": "kavyadarsha",
+      "title": "काव्यादर्शः",
+      "section": "poetics_shastra",
+      "entry_count": 664,
+      "source_files": [
+        "kavyadarsha.json"
+      ]
+    },
+    {
+      "id": "kavyadipika",
+      "title": "काव्यदीपिका",
+      "section": "poetics_shastra",
+      "entry_count": 703,
+      "source_files": [
+        "kavyadipika.json"
+      ]
+    },
+    {
+      "id": "kavyalankara",
+      "title": "काव्यालङ्कारः",
+      "section": "poetics_shastra",
+      "entry_count": 399,
+      "source_files": [
+        "kavyalankara.json"
+      ]
+    },
+    {
+      "id": "kavyalankarasarasangraha",
+      "title": "काव्यालङ्कारसारसङ्ग्रहः",
+      "section": "poetics_shastra",
+      "entry_count": 169,
+      "source_files": [
+        "kavyalankarasarasangraha.json"
+      ]
+    },
+    {
+      "id": "kavyalankarasutravrtti",
+      "title": "काव्यालङ्कारसूत्रवृत्तिः",
+      "section": "philosophy",
+      "entry_count": 1115,
+      "source_files": [
+        "kavyalankarasutravrtti.json"
+      ]
+    },
+    {
+      "id": "kavyamimamsa",
+      "title": "काव्यमीमांसा",
+      "section": "philosophy",
+      "entry_count": 1295,
+      "source_files": [
+        "kavyamimamsa.json"
+      ]
+    },
+    {
+      "id": "kavyaprakasha",
+      "title": "काव्यप्रकाशः",
+      "section": "poetics_shastra",
+      "entry_count": 1811,
+      "source_files": [
+        "kavyaprakasha.json"
+      ]
+    },
+    {
+      "id": "kiratarjuniyam",
+      "title": "किरातार्जुनीयम्",
+      "section": "general",
+      "entry_count": 1040,
+      "source_files": [
+        "kiratarjuniyam.json"
+      ]
+    },
+    {
+      "id": "krishnakarnamrtam",
+      "title": "श्रीकृष्णकर्णामृतम्",
+      "section": "kavya_devotional",
+      "entry_count": 336,
+      "source_files": [
+        "krishnakarnamrtam.json"
+      ]
+    },
+    {
+      "id": "kumarasambhavam",
+      "title": "कुमारसम्भवम्",
+      "section": "general",
+      "entry_count": 1096,
+      "source_files": [
+        "kumarasambhavam.json"
+      ]
+    },
+    {
+      "id": "kuttanimatam",
+      "title": "कुट्टनीमतम्",
+      "section": "general",
+      "entry_count": 1059,
+      "source_files": [
+        "kuttanimatam.json"
+      ]
+    },
+    {
+      "id": "kuvalayananda",
+      "title": "कुवलयानन्दः",
+      "section": "general",
+      "entry_count": 1064,
+      "source_files": [
+        "kuvalayananda.json"
+      ]
+    },
+    {
+      "id": "madhuravijayam",
+      "title": "मधुराविजयम्",
+      "section": "general",
+      "entry_count": 491,
+      "source_files": [
+        "madhuravijayam.json"
+      ]
+    },
+    {
+      "id": "madhyamavyayoga",
+      "title": "मध्यमव्यायोगः",
+      "section": "philosophy",
+      "entry_count": 251,
+      "source_files": [
+        "madhyamavyayoga.json"
+      ]
+    },
+    {
+      "id": "mahabharatam",
+      "title": "महाभारतम्",
+      "section": "epics",
+      "entry_count": 80051,
+      "source_files": [
+        "mahabharatam.json"
+      ]
+    },
+    {
+      "id": "mahabharatatatparyanirnaya",
+      "title": "महाभारततात्पर्यनिर्णयः",
+      "section": "general",
+      "entry_count": 5004,
+      "source_files": [
+        "mahabharatatatparyanirnaya.json"
+      ]
+    },
+    {
+      "id": "mahasubhashitasangraha",
+      "title": "महासुभाषितसंग्रहः",
+      "section": "general",
+      "entry_count": 10192,
+      "source_files": [
+        "mahasubhashitasangraha.json"
+      ]
+    },
+    {
+      "id": "malavikagnimitram",
+      "title": "मालविकाग्निमित्रम्",
+      "section": "general",
+      "entry_count": 935,
+      "source_files": [
+        "malavikagnimitram.json"
+      ]
+    },
+    {
+      "id": "markandeyapuranam",
+      "title": "मार्कण्डेयपुराणम्",
+      "section": "puranas",
+      "entry_count": 5329,
+      "source_files": [
+        "markandeyapuranam.json"
+      ]
+    },
+    {
+      "id": "matsyapuranam",
+      "title": "मत्स्यपुराणम्",
+      "section": "puranas",
+      "entry_count": 13606,
+      "source_files": [
+        "matsyapuranam.json"
+      ]
+    },
+    {
+      "id": "meghadutam",
+      "title": "मेघदूतम्",
+      "section": "general",
+      "entry_count": 111,
+      "source_files": [
+        "meghadutam.json"
+      ]
+    },
+    {
+      "id": "mrcchakatikam",
+      "title": "मृच्छकटिकम्",
+      "section": "drama",
+      "entry_count": 2340,
+      "source_files": [
+        "mrcchakatikam.json"
+      ]
+    },
+    {
+      "id": "mudrarakshasam",
+      "title": "मुद्राराक्षसम्",
+      "section": "drama",
+      "entry_count": 1070,
+      "source_files": [
+        "mudrarakshasam.json"
+      ]
+    },
+    {
+      "id": "naishadhiyacaritam",
+      "title": "नैषधीयचरितम्",
+      "section": "drama",
+      "entry_count": 2826,
+      "source_files": [
+        "naishadhiyacaritam.json"
+      ]
+    },
+    {
+      "id": "narmamala",
+      "title": "नर्ममाला",
+      "section": "general",
+      "entry_count": 406,
+      "source_files": [
+        "narmamala.json"
+      ]
+    },
+    {
+      "id": "natyashastram",
+      "title": "नाट्यशास्त्रम्",
+      "section": "poetics_shastra",
+      "entry_count": 4527,
+      "source_files": [
+        "natyashastram.json"
+      ]
+    },
+    {
+      "id": "nilakanthavijayachampu",
+      "title": "नीलकण्ठविजयचम्पूः",
+      "section": "general",
+      "entry_count": 511,
+      "source_files": [
+        "nilakanthavijayachampu.json"
+      ]
+    },
+    {
+      "id": "padataditakam",
+      "title": "पादताडितकम्",
+      "section": "general",
+      "entry_count": 284,
+      "source_files": [
+        "padataditakam.json"
+      ]
+    },
+    {
+      "id": "padyavali",
+      "title": "पद्यावली",
+      "section": "general",
+      "entry_count": 394,
+      "source_files": [
+        "padyavali.json"
+      ]
+    },
+    {
+      "id": "pancatantram",
+      "title": "पञ्चतन्त्रम्",
+      "section": "general",
+      "entry_count": 2815,
+      "source_files": [
+        "pancatantram.json"
+      ]
+    },
+    {
+      "id": "pancharatram",
+      "title": "पञ्चरात्रम्",
+      "section": "general",
+      "entry_count": 607,
+      "source_files": [
+        "pancharatram.json"
+      ]
+    },
+    {
+      "id": "pavanadutam",
+      "title": "पवनदूतम्",
+      "section": "general",
+      "entry_count": 104,
+      "source_files": [
+        "pavanadutam.json"
+      ]
+    },
+    {
+      "id": "pratijnayaugandharayana",
+      "title": "प्रतिज्ञायौगन्धरायणम्",
+      "section": "general",
+      "entry_count": 591,
+      "source_files": [
+        "pratijnayaugandharayana.json"
+      ]
+    },
+    {
+      "id": "pratimanataka",
+      "title": "प्रतिमानाटकम्",
+      "section": "drama",
+      "entry_count": 948,
+      "source_files": [
+        "pratimanataka.json"
+      ]
+    },
+    {
+      "id": "raghuvansham",
+      "title": "रघुवंशम्",
+      "section": "general",
+      "entry_count": 1569,
+      "source_files": [
+        "raghuvansham.json"
+      ]
+    },
+    {
+      "id": "ramayanam",
+      "title": "रामायणम्",
+      "section": "epics",
+      "entry_count": 18761,
+      "source_files": [
+        "ramayanam.json"
+      ]
+    },
+    {
+      "id": "rasagangadhara",
+      "title": "रसगङ्गाधरः",
+      "section": "poetics_shastra",
+      "entry_count": 2766,
+      "source_files": [
+        "rasagangadhara.json"
+      ]
+    },
+    {
+      "id": "ratnavali",
+      "title": "रत्नावली",
+      "section": "general",
+      "entry_count": 601,
+      "source_files": [
+        "ratnavali.json"
+      ]
+    },
+    {
+      "id": "rtusamharam",
+      "title": "ऋतुसंहारम्",
+      "section": "kavya_devotional",
+      "entry_count": 158,
+      "source_files": [
+        "rtusamharam.json"
+      ]
+    },
+    {
+      "id": "sahityadarpanam",
+      "title": "साहित्यदर्पणम्",
+      "section": "general",
+      "entry_count": 2909,
+      "source_files": [
+        "sahityadarpanam.json"
+      ]
+    },
+    {
+      "id": "saundaranandam",
+      "title": "सौन्दरनन्दम्",
+      "section": "general",
+      "entry_count": 1063,
+      "source_files": [
+        "saundaranandam.json"
+      ]
+    },
+    {
+      "id": "saundaryalahari",
+      "title": "सौन्दर्यलहरी",
+      "section": "general",
+      "entry_count": 100,
+      "source_files": [
+        "saundaryalahari.json"
+      ]
+    },
+    {
+      "id": "shakuntalam",
+      "title": "अभिज्ञानशाकुन्तलम्",
+      "section": "drama",
+      "entry_count": 1266,
+      "source_files": [
+        "shakuntalam.json"
+      ]
+    },
+    {
+      "id": "shankaradigvijayam",
+      "title": "श्रीमच्छंकरदिग्विजयः",
+      "section": "philosophy",
+      "entry_count": 1830,
+      "source_files": [
+        "shankaradigvijayam.json"
+      ]
+    },
+    {
+      "id": "shatakatrayam",
+      "title": "शतकत्रयम्",
+      "section": "kavya_devotional",
+      "entry_count": 324,
+      "source_files": [
+        "shatakatrayam.json"
+      ]
+    },
+    {
+      "id": "shishupalavadham",
+      "title": "शिशुपालवधम्",
+      "section": "general",
+      "entry_count": 1644,
+      "source_files": [
+        "shishupalavadham.json"
+      ]
+    },
+    {
+      "id": "shivapuranam",
+      "title": "शिवपुराणम्",
+      "section": "puranas",
+      "entry_count": 27655,
+      "source_files": [
+        "shivapuranam.json"
+      ]
+    },
+    {
+      "id": "shivarajavijayam",
+      "title": "शिवराजविजयम्",
+      "section": "general",
+      "entry_count": 1301,
+      "source_files": [
+        "shivarajavijayam.json"
+      ]
+    },
+    {
+      "id": "shringaraprakash",
+      "title": "भोजशृङ्गारप्रकाशः",
+      "section": "general",
+      "entry_count": 17995,
+      "source_files": [
+        "shringaraprakash.json"
+      ]
+    },
+    {
+      "id": "srimadbhagavadgita",
+      "title": "श्रीमद्भगवद्गीता",
+      "section": "philosophy",
+      "entry_count": 755,
+      "source_files": [
+        "srimadbhagavadgita.json"
+      ]
+    },
+    {
+      "id": "srimadbhagavatam",
+      "title": "श्रीमद्भागवतपुराणम्",
+      "section": "puranas",
+      "entry_count": 14990,
+      "source_files": [
+        "srimadbhagavatam.json"
+      ]
+    },
+    {
+      "id": "srutabodha",
+      "title": "श्रुतबोधः",
+      "section": "general",
+      "entry_count": 43,
+      "source_files": [
+        "srutabodha.json"
+      ]
+    },
+    {
+      "id": "subhadraharanam",
+      "title": "सुभद्राहरणम्",
+      "section": "general",
+      "entry_count": 2231,
+      "source_files": [
+        "subhadraharanam.json"
+      ]
+    },
+    {
+      "id": "subhashitaratnakosha",
+      "title": "सुभाषितरत्नकोशः",
+      "section": "poetics_shastra",
+      "entry_count": 1738,
+      "source_files": [
+        "subhashitaratnakosha.json"
+      ]
+    },
+    {
+      "id": "subhashitavali",
+      "title": "सुभाषितावली",
+      "section": "general",
+      "entry_count": 1040,
+      "source_files": [
+        "subhashitavali.json"
+      ]
+    },
+    {
+      "id": "swapnavasavadattam",
+      "title": "स्वप्नवासवदत्तम्",
+      "section": "drama",
+      "entry_count": 637,
+      "source_files": [
+        "swapnavasavadattam.json"
+      ]
+    },
+    {
+      "id": "urubhangam",
+      "title": "ऊरुभङ्गम्",
+      "section": "general",
+      "entry_count": 249,
+      "source_files": [
+        "urubhangam.json"
+      ]
+    },
+    {
+      "id": "uttararamacaritam",
+      "title": "उत्तररामचरितम्",
+      "section": "drama",
+      "entry_count": 1216,
+      "source_files": [
+        "uttararamacaritam.json"
+      ]
+    },
+    {
+      "id": "vakroktijivitam",
+      "title": "वक्रोक्तिजीवितम्",
+      "section": "general",
+      "entry_count": 1245,
+      "source_files": [
+        "vakroktijivitam.json"
+      ]
+    },
+    {
+      "id": "vasavadatta",
+      "title": "वासवदत्ता",
+      "section": "general",
+      "entry_count": 84,
+      "source_files": [
+        "vasavadatta.json"
+      ]
+    },
+    {
+      "id": "venisamharam",
+      "title": "वेणीसंहारम्",
+      "section": "general",
+      "entry_count": 1174,
+      "source_files": [
+        "venisamharam.json"
+      ]
+    },
+    {
+      "id": "vikramorvasiyam",
+      "title": "विक्रमोर्वशीयम्",
+      "section": "drama",
+      "entry_count": 942,
+      "source_files": [
+        "vikramorvasiyam.json"
+      ]
+    },
+    {
+      "id": "vishnupuranam",
+      "title": "विष्णुपुराणम्",
+      "section": "puranas",
+      "entry_count": 6989,
+      "source_files": [
+        "vishnupuranam.json"
+      ]
+    },
+    {
+      "id": "vrttaratnakara",
+      "title": "वृत्तरत्नाकरः",
+      "section": "general",
+      "entry_count": 212,
+      "source_files": [
+        "vrttaratnakara.json"
+      ]
+    },
+    {
+      "id": "vyasayogicaritam",
+      "title": "व्यासयोगिचरितम्",
+      "section": "drama",
+      "entry_count": 323,
+      "source_files": [
+        "vyasayogicaritam.json"
+      ]
+    },
+    {
+      "id": "yogavasishtham",
+      "title": "योगवासिष्ठम्",
+      "section": "philosophy",
+      "entry_count": 30131,
+      "source_files": [
+        "yogavasishtham.json"
+      ]
+    }
+  ]
+}
