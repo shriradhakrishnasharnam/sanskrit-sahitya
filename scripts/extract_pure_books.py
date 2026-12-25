@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-# Non-book folders (scripts, dictionary/kosha, housekeeping)
+# Non-book folders skipped from literary books/ (reference items handled separately when --ref-out is set)
 SKIP_DIRS = {
     "code",
     "kosha",
@@ -27,7 +27,7 @@ SKIP_DIRS = {
     "schemas",
 }
 
-# Non-book or sidecar filename markers
+# Non-book or sidecar filename markers for literary books/
 SKIP_FILE_RE = re.compile(
     r"(?:^|[_-])("
     r"meta|metadata|config|manifest|package|tsconfig|schema|"
@@ -38,13 +38,26 @@ SKIP_FILE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Pure content keys only (drops deprecated "i" and augmentation/site fields)
+# Narrower skip regex for kosha/ and reference folders so ap90/kosha files are NOT filtered out
+REF_SKIP_FILE_RE = re.compile(
+    r"(?:^|[_-])(package|tsconfig|config|manifest|schema|readme)(?:$|[_-])",
+    re.IGNORECASE,
+)
+
+# Pure literary content keys only (drops deprecated "i" and augmentation/site fields)
 PURE_ENTRY_KEYS = ("c", "n", "sp", "v", "t", "og")
 
 ALLOWED_LABEL_KEYS = {
     "c", "n", "id", "k", "num", "number", "chapter", "book",
     "title", "name", "label", "sa", "t",
 }
+
+BLOCK_META_KEYS = {
+    "ai", "aigenerated", "showinline", "anv", "es", "hs",
+    "url", "source", "summary", "meta", "metadata", "credits", "license",
+}
+
+BLOCK_REF_KEYS = BLOCK_META_KEYS | {"i", "audio", "audios"}
 
 
 def natural_key(value):
@@ -69,10 +82,7 @@ def clean_label_structure(obj):
         cleaned = {}
         for k, v in obj.items():
             k_str = str(k)
-            if k_str.lower() in {
-                "ai", "aigenerated", "showinline", "anv", "es", "hs",
-                "url", "source", "summary", "meta", "metadata", "credits", "license",
-            }:
+            if k_str.lower() in BLOCK_META_KEYS:
                 continue
             if isinstance(v, (dict, list)):
                 sub = clean_label_structure(v)
@@ -103,8 +113,44 @@ def clean_label_structure(obj):
     return None
 
 
+def clean_reference_obj(obj):
+    """Recursively keep real reference/dictionary values while dropping site/UI/augmentation keys."""
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            k_str = str(k)
+            if k_str.lower() in BLOCK_REF_KEYS:
+                continue
+            val = clean_reference_obj(v)
+            if val is not None and val != "" and val != {} and val != []:
+                out[k_str] = val
+        return out
+    if isinstance(obj, list):
+        out = []
+        for item in obj:
+            val = clean_reference_obj(item)
+            if val is not None and val != "" and val != {} and val != []:
+                out.append(val)
+        return out
+    if isinstance(obj, str):
+        s = obj.strip()
+        return s if s else None
+    return obj
+
+
+def describe_structure(obj):
+    if isinstance(obj, list):
+        sample_keys = list(obj[0].keys())[:8] if obj and isinstance(obj[0], dict) else []
+        extra = f", first_keys={sample_keys}" if sample_keys else ""
+        return f"list(len={len(obj)}{extra})"
+    if isinstance(obj, dict):
+        keys = list(obj.keys())[:8]
+        first_val = next(iter(obj.values()), None)
+        return f"dict(len={len(obj)}, keys={keys}, val_type={type(first_val).__name__})"
+    return f"{type(obj).__name__}"
+
+
 def inspect_book_payload(raw):
-    """Return (is_valid, reason_if_invalid)."""
     if not isinstance(raw, dict):
         return False, f"root_type={type(raw).__name__}"
     data = raw.get("data")
@@ -191,15 +237,21 @@ def write_doc_safely(out_path, doc, max_bytes, compact=False):
         out_path.write_bytes(payload)
         return 1
 
-    base_doc = {k: v for k, v in doc.items() if k != "data"}
-    base_bytes = len(dump_json_bytes(dict(base_doc, data=[]), compact=compact))
-    chunks = split_by_byte_budget(doc["data"], base_bytes, max_bytes, compact=compact)
+    if isinstance(doc, dict) and isinstance(doc.get("data"), list):
+        base_doc = {k: v for k, v in doc.items() if k != "data"}
+        base_bytes = len(dump_json_bytes(dict(base_doc, data=[]), compact=compact))
+        chunks = split_by_byte_budget(doc["data"], base_bytes, max_bytes, compact=compact)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        for idx, chunk in enumerate(chunks, 1):
+            part_doc = dict(base_doc, data=chunk)
+            part_path = out_path.with_name(f"{out_path.stem}_part{idx}.json")
+            part_path.write_bytes(dump_json_bytes(part_doc, compact=compact))
+        return len(chunks)
+
+    print(f"[WARN] {out_path.name} is {len(payload) / (1024 * 1024):.2f} MB (> {max_bytes // (1024 * 1024)} MB) and non-list; writing as-is.")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    for idx, chunk in enumerate(chunks, 1):
-        part_doc = dict(base_doc, data=chunk)
-        part_path = out_path.with_name(f"{out_path.stem}_part{idx}.json")
-        part_path.write_bytes(dump_json_bytes(part_doc, compact=compact))
-    return len(chunks)
+    out_path.write_bytes(payload)
+    return 1
 
 
 def inspect_folder_files(folder):
@@ -215,10 +267,83 @@ def inspect_folder_files(folder):
     return matched, filtered, nested
 
 
+def extract_reference_datasets(repo_dir, ref_out, max_bytes, compact=False):
+    """Extract ashtadhyayi, chhanda.json, dhatu.json, and kosha/ cleanly (skips audio maps and code/)."""
+    ref_out.mkdir(parents=True, exist_ok=True)
+    print("\n--- Reference Datasets ---")
+    ref_files_written = 0
+
+    # 1. Single-file structured reference datasets: ashtadhyayi, chhanda (excluding audio*), dhatu
+    for folder_name in ("ashtadhyayi", "chhanda", "dhatu"):
+        folder = repo_dir / folder_name
+        if not folder.is_dir():
+            continue
+        for jf in sorted(folder.glob("*.json"), key=natural_key):
+            if REF_SKIP_FILE_RE.search(jf.stem):
+                continue
+            if folder_name == "chhanda" and jf.stem.lower().startswith("audio"):
+                print(f"[SKIP] {folder_name}/{jf.name} (audio map, not book text)")
+                continue
+
+            try:
+                raw = json.loads(jf.read_text(encoding="utf-8-sig"))
+            except Exception as exc:
+                print(f"[WARN] Skipping reference {folder_name}/{jf.name}: {exc}")
+                continue
+
+            if isinstance(raw, dict) and "data" in raw:
+                title = clean_scalar(raw.get("title") or raw.get("name")) or jf.stem
+                cleaned_data = clean_reference_obj(raw.get("data"))
+                if not cleaned_data:
+                    print(f"[SKIP] {folder_name}/{jf.name} (empty data after cleaning; raw={describe_structure(raw.get('data'))})")
+                    continue
+                doc = {"title": title, "data": cleaned_data}
+                written = write_doc_safely(ref_out / jf.name, doc, max_bytes, compact=compact)
+                ref_files_written += written
+                print(f"[REF]  {jf.name} -> {describe_structure(cleaned_data)}")
+            else:
+                cleaned = clean_reference_obj(raw)
+                if not cleaned:
+                    print(f"[SKIP] {folder_name}/{jf.name} (empty payload)")
+                    continue
+                written = write_doc_safely(ref_out / jf.name, cleaned, max_bytes, compact=compact)
+                ref_files_written += written
+                print(f"[REF]  {jf.name} -> {describe_structure(cleaned)}")
+
+    # 2. Kosha dictionary folder (preserves original chunk structure under reference/kosha/)
+    kosha_dir = repo_dir / "kosha"
+    if kosha_dir.is_dir():
+        kosha_count = 0
+        kosha_bytes = 0
+        for kf in sorted(kosha_dir.rglob("*.json"), key=lambda p: natural_key(str(p.relative_to(kosha_dir)))):
+            if REF_SKIP_FILE_RE.search(kf.stem):
+                continue
+            try:
+                raw = json.loads(kf.read_text(encoding="utf-8-sig"))
+            except Exception as exc:
+                print(f"[WARN] Skipping kosha/{kf.relative_to(kosha_dir)}: {exc}")
+                continue
+            cleaned = clean_reference_obj(raw)
+            if not cleaned:
+                continue
+            rel = kf.relative_to(kosha_dir)
+            out_path = ref_out / "kosha" / rel
+            written = write_doc_safely(out_path, cleaned, max_bytes, compact=compact)
+            ref_files_written += written
+            kosha_count += 1
+            if out_path.exists():
+                kosha_bytes += out_path.stat().st_size
+        print(f"[REF]  kosha/ -> {kosha_count} cleaned JSON files ({kosha_bytes / (1024 * 1024):.2f} MB)")
+
+    print(f"Reference files written : {ref_files_written}")
+    return ref_files_written
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Extract pure book JSON files with skip diagnostics.")
+    parser = argparse.ArgumentParser(description="Extract pure book JSON files and optional reference datasets.")
     parser.add_argument("--repo", required=True, help="Path to cloned upstream data repo.")
-    parser.add_argument("--out", required=True, help="Output folder for pure book JSONs.")
+    parser.add_argument("--out", required=True, help="Output folder for pure literary book JSONs.")
+    parser.add_argument("--ref-out", default="", help="Optional output folder for ashtadhyayi, chhanda, dhatu, and kosha.")
     parser.add_argument("--keep-shards", action="store_true", help="Keep original shard files.")
     parser.add_argument("--compact", action="store_true", help="Minify JSON to save repo space.")
     parser.add_argument("--no-labels", action="store_true", help="Keep only title and data.")
@@ -235,9 +360,7 @@ def main():
     total_entries = 0
     skipped_folders = []
     skipped_details = []
-    filtered_sidecars = []
-
-    root_jsons = sorted((p.name for p in repo_dir.glob("*.json") if p.is_file()), key=natural_key)
+    handled_as_ref = {"ashtadhyayi", "chhanda", "dhatu", "kosha"} if args.ref_out else set()
 
     for folder in sorted(repo_dir.iterdir(), key=lambda p: p.name.lower()):
         if not folder.is_dir():
@@ -247,15 +370,14 @@ def main():
                 skipped_folders.append(folder.name)
                 skipped_details.append((folder.name, "hidden_or_underscore_dir"))
             continue
+        if folder.name.lower() in handled_as_ref:
+            continue
         if folder.name.lower() in SKIP_DIRS:
             skipped_folders.append(folder.name)
             skipped_details.append((folder.name, "in_SKIP_DIRS"))
             continue
 
         matched_files, filtered_files, nested_files = inspect_folder_files(folder)
-        if filtered_files:
-            filtered_sidecars.append((folder.name, [p.name for p in filtered_files]))
-
         if not matched_files:
             skipped_folders.append(folder.name)
             if filtered_files:
@@ -274,9 +396,8 @@ def main():
             try:
                 raw = json.loads(jf.read_text(encoding="utf-8-sig"))
             except Exception as exc:
-                msg = f"json_error={exc}"
                 print(f"[WARN] Skipping {jf.relative_to(repo_dir)}: {exc}")
-                file_reject_reasons.append(f"{jf.name}: {msg}")
+                file_reject_reasons.append(f"{jf.name}: json_error={exc}")
                 continue
 
             is_valid, reason = inspect_book_payload(raw)
@@ -344,24 +465,19 @@ def main():
             total_entries += book_entries
             print(f"[OK] {folder.name}/ ({len(valid_parts)} shards, {book_entries} entries)")
 
-    print("\n--- Summary ---")
+    print("\n--- Literary Books Summary ---")
     print(f"Pure books extracted : {total_books}")
     print(f"JSON files written   : {total_files}")
     print(f"Total entries        : {total_entries}")
     print(f"Skipped non-books    : {', '.join(skipped_folders) if skipped_folders else 'none'}")
 
-    if root_jsons:
-        print(f"Root JSONs ignored   : {', '.join(root_jsons)}")
-
-    if filtered_sidecars:
-        print("\n--- Filtered Filenames Inside Book Folders ---")
-        for fname, items in filtered_sidecars:
-            print(f"  {fname}: {', '.join(items[:8])}")
-
     if skipped_details:
         print("\n--- Skipped Details ---")
         for fname, reason in skipped_details:
             print(f"  {fname}: {reason}")
+
+    if args.ref_out:
+        extract_reference_datasets(repo_dir, Path(args.ref_out).resolve(), max_bytes, compact=args.compact)
 
 
 if __name__ == "__main__":
